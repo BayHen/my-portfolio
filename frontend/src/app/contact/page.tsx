@@ -1,3 +1,4 @@
+import { isFirebaseConfigured } from "@/lib/firebase-config";
 import type { Metadata } from "next";
 import { Container, SectionHeading } from "@/components/ui/primitives";
 import {
@@ -6,7 +7,6 @@ import {
 } from "@/components/projects/portfolio-parts";
 import { ContactForm } from "@/components/contact/contact-form";
 import { loadProfile, loadSocialLinks } from "@/lib/portfolio-api";
-import { getBackendUrl } from "@/lib/portfolio-api";
 import { getContactConfig } from "@/lib/contact";
 import { pageMetadata, withMediaOpenGraph } from "@/lib/seo";
 
@@ -31,9 +31,7 @@ export default async function ContactPage() {
   } catch {
     /* Contact form stays available even if public profile API is down. */
   }
-  const configured = getBackendUrl()
-    ? !!process.env.BACKEND_CONTACT_PROXY_TOKEN
-    : !!getContactConfig(process.env);
+  const configured = isFirebaseConfigured() || !!getContactConfig(process.env);
   return (
     <main id="main-content">
       <Container>

@@ -16,6 +16,14 @@ import {
   getProjectBySlug as getLocalProject,
   technologies as localTechnologies,
 } from "@/content/projects";
+import { isFirebaseConfigured } from "@/lib/firebase-config";
+import {
+  publicAssignments,
+  publicExperiences,
+  publicProfile,
+  publicProjects,
+  publicTechnologies,
+} from "@/lib/server/public";
 
 type ApiTechnology = { name: string; category: string; group: string | null };
 type ApiImage = { src: string; alt: string };
@@ -43,63 +51,6 @@ type ApiProject = {
   images: ApiImage[];
   thumbnail?: ApiImage | null;
 };
-type ApiProfile = {
-  name: string;
-  headline: string;
-  introduction: string | null;
-  bio: string;
-  location: string | null;
-  interests: string[] | null;
-  skills: string[] | null;
-  education: Profile["education"] | null;
-  social_links: SocialLink[] | null;
-  resume_url: string | null;
-  public_email: string | null;
-};
-type ApiExperience = {
-  id: number;
-  role: string;
-  organization: string;
-  start_date: string;
-  end_date: string | null;
-  summary: string;
-};
-
-export function getBackendUrl(
-  env: NodeJS.ProcessEnv = process.env,
-): URL | null {
-  if (!env.BACKEND_API_URL?.trim()) return null;
-  const url = new URL(env.BACKEND_API_URL);
-  if (
-    url.protocol !== "https:" &&
-    !(
-      url.protocol === "http:" &&
-      ["localhost", "127.0.0.1"].includes(url.hostname)
-    )
-  )
-    throw new Error("BACKEND_API_URL must use HTTPS or localhost");
-  if (
-    url.pathname !== "/" ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  )
-    throw new Error("BACKEND_API_URL must be an origin");
-  return url;
-}
-
-async function apiGet<T>(path: string): Promise<T> {
-  const base = getBackendUrl();
-  if (!base) throw new Error("Backend is not configured");
-  const response = await fetch(new URL(`/api/v1${path}`, base), {
-    next: { revalidate: 60 },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok)
-    throw new Error(`Portfolio API returned ${response.status}`);
-  return response.json() as Promise<T>;
-}
 
 function mapTechnology(item: ApiTechnology): Technology {
   const category: Technology["category"] = [
@@ -151,67 +102,44 @@ function mapProject(item: ApiProject): Project {
 }
 
 export async function loadMediaAssignments(): Promise<PublicMediaAssignment[]> {
-  if (!getBackendUrl()) return [];
-  return apiGet<PublicMediaAssignment[]>("/media/assignments");
+  if (!isFirebaseConfigured()) return [];
+  return (await publicAssignments()) as PublicMediaAssignment[];
 }
 
 export async function loadProjects(featured?: boolean): Promise<Project[]> {
-  if (!getBackendUrl())
+  if (!isFirebaseConfigured())
     return featured
       ? localProjects.filter((item) => item.featured)
       : localProjects;
-  const items: Project[] = [];
-  let offset = 0;
-  while (true) {
-    const query = `?limit=50&offset=${offset}${featured === undefined ? "" : `&featured=${featured}`}`;
-    const page = await apiGet<{ items: ApiProject[]; total: number }>(
-      `/projects${query}`,
-    );
-    items.push(...page.items.map(mapProject));
-    offset += page.items.length;
-    if (!page.items.length || offset >= page.total || offset >= 1000) break;
-  }
-  return items;
+  return (await publicProjects())
+    .filter((item) => featured === undefined || item.is_featured === featured)
+    .map(mapProject);
 }
 
 export async function loadProject(slug: string): Promise<Project | null> {
-  if (!getBackendUrl()) return getLocalProject(slug) || null;
-  const base = getBackendUrl()!;
-  const response = await fetch(
-    new URL(`/api/v1/projects/${encodeURIComponent(slug)}`, base),
-    { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) },
-  );
-  if (response.status === 404) return null;
-  if (!response.ok)
-    throw new Error(`Portfolio API returned ${response.status}`);
-  return mapProject((await response.json()) as ApiProject);
+  if (!isFirebaseConfigured()) return getLocalProject(slug) || null;
+  const item = (await publicProjects()).find((entry) => entry.slug === slug);
+  return item ? mapProject(item) : null;
 }
 
 export async function loadTechnologies(): Promise<Technology[]> {
-  if (!getBackendUrl()) return localTechnologies;
-  return (await apiGet<ApiTechnology[]>("/technologies")).map(mapTechnology);
+  if (!isFirebaseConfigured()) return localTechnologies;
+  return (await publicTechnologies()).map(mapTechnology);
 }
 
 export async function loadProfile(): Promise<Profile | null> {
-  if (!getBackendUrl()) return localProfile;
-  const base = getBackendUrl()!;
-  const response = await fetch(new URL("/api/v1/profile", base), {
-    next: { revalidate: 60 },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (response.status === 404) return null;
-  if (!response.ok)
-    throw new Error(`Portfolio API returned ${response.status}`);
-  const item = (await response.json()) as ApiProfile;
+  if (!isFirebaseConfigured()) return localProfile;
+  const item = await publicProfile();
+  if (!item) return null;
   return {
     name: item.name,
     headline: item.headline,
     introduction: item.introduction || undefined,
     bio: item.bio,
     location: item.location || undefined,
-    interests: item.interests || [],
-    skills: item.skills || [],
-    education: item.education || [],
+    interests: item.interests,
+    skills: item.skills,
+    education: item.education as Profile["education"],
     resumeUrl: item.resume_url || undefined,
     publicEmail: item.public_email || undefined,
     placeholder: false,
@@ -219,24 +147,15 @@ export async function loadProfile(): Promise<Profile | null> {
 }
 
 export async function loadSocialLinks(): Promise<SocialLink[]> {
-  if (!getBackendUrl()) return localSocialLinks;
-  const base = getBackendUrl()!;
-  const response = await fetch(new URL("/api/v1/profile", base), {
-    next: { revalidate: 60 },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (response.status === 404) return [];
-  if (!response.ok)
-    throw new Error(`Portfolio API returned ${response.status}`);
-  const item = (await response.json()) as ApiProfile;
-  return (item.social_links || [])
+  if (!isFirebaseConfigured()) return localSocialLinks;
+  return (((await publicProfile())?.social_links || []) as SocialLink[])
     .filter((link) => /^https:\/\//.test(link.url))
     .map((link) => ({ ...link, placeholder: false }));
 }
 
 export async function loadExperiences(): Promise<Experience[]> {
-  if (!getBackendUrl()) return localExperiences;
-  return (await apiGet<ApiExperience[]>("/experiences")).map((item) => ({
+  if (!isFirebaseConfigured()) return localExperiences;
+  return (await publicExperiences()).map((item) => ({
     id: String(item.id),
     role: item.role,
     organization: item.organization,

@@ -1,23 +1,22 @@
 import Link from "next/link";
-import { adminServerGet } from "@/lib/admin-server";
+import { redirect } from "next/navigation";
+import { adminSession } from "@/lib/admin-server";
+import { overview as loadOverview } from "@/lib/server/content";
 import { AdminHeading } from "@/components/admin/admin-ui";
 
 export default async function AdminHome() {
-  const overview = await adminServerGet<{
-    projects: number;
-    drafts: number;
-    messages_unread: number;
-  }>("/overview");
+  if (!(await adminSession())) redirect("/admin/login");
+  const overview = await loadOverview();
   const cards = [
-    { label: "Dự án", value: overview?.projects ?? 0, href: "/admin/projects" },
+    { label: "Dự án", value: overview.projects, href: "/admin/projects" },
     {
       label: "Bản nháp",
-      value: overview?.drafts ?? 0,
+      value: overview.drafts,
       href: "/admin/projects",
     },
     {
       label: "Lời nhắn chưa đọc",
-      value: overview?.messages_unread ?? 0,
+      value: overview.messages_unread,
       href: "/admin/messages",
     },
   ];

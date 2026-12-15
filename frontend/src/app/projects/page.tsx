@@ -1,3 +1,4 @@
+import { isFirebaseConfigured } from "@/lib/firebase-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -6,7 +7,7 @@ import {
 } from "@/components/projects/portfolio-parts";
 import { Container, SectionHeading } from "@/components/ui/primitives";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { getBackendUrl, loadProjects } from "@/lib/portfolio-api";
+import { loadProjects } from "@/lib/portfolio-api";
 import { pageMetadata, withMediaOpenGraph } from "@/lib/seo";
 import { filterProjects } from "@/lib/project-filters";
 
@@ -71,8 +72,8 @@ export default async function ProjectsPage({
             eyebrow="Projects / Index"
             title="Dự án & ý tưởng"
             description={
-              getBackendUrl()
-                ? "Các dự án đã xuất bản từ DEVFOLIO API."
+              isFirebaseConfigured()
+                ? "Các dự án đã xuất bản từ DEVFOLIO."
                 : "Danh sách hiện dùng dữ liệu mẫu để kiểm tra trang và bộ lọc. Nội dung thực tế sẽ được thay thế sau khi xác nhận."
             }
           />
