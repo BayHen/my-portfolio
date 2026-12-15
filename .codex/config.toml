@@ -1,0 +1,12 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+# Defaults for interactive Codex sessions; gate.mjs passes its own sandbox, model and effort.
+approval_policy = "on-request"
+sandbox_mode = "read-only"
+model_reasoning_effort = "medium"
+
+[features]
+multi_agent = false
+
+[agents]
+max_threads = 2
+max_depth = 1

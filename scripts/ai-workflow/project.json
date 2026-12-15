@@ -1,0 +1,142 @@
+{
+  "name": "devfolio",
+  "stack": "frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind 4, npm; server code in src/lib/server uses Firebase (Firestore, Auth) and Vercel Blob. Hosting: Vercel. backend/ (FastAPI) is retired and pending removal.",
+  "rules": [
+    "English for code; the public UI copy is Vietnamese. Reply to the owner in Vietnamese.",
+    "Read frontend/AGENTS.md before writing Next.js code.",
+    "The site must keep working from local content when FIREBASE_SERVICE_ACCOUNT is empty.",
+    "Firestore is reached only from the server; firestore.rules deny all client access.",
+    "Admin writes require the session cookie, the single ADMIN_UID, the CSRF token and a same-origin request; audit admin mutations.",
+    "Never point tests at a real Firebase project: use the demo-devfolio emulators (npm run test:firebase).",
+    "Do not run npm install or a build inside the Codex sandbox: files it creates cannot be changed by the owner.",
+    "UI changes keep keyboard access, light/dark themes, reduced motion and no horizontal overflow on mobile, tablet and desktop.",
+    "Branches: main, develop, feature/*, fix/* as already used. No staging or production branches."
+  ],
+  "sourceDirs": [
+    "frontend/src"
+  ],
+  "deploy": "Only with explicit owner authorization.",
+  "maxRounds": 4,
+  "codexTimeoutMinutes": 45,
+  "checkTimeoutMinutes": 10,
+  "ignore": [
+    "^docs/",
+    "(^|/)README\\.md$"
+  ],
+  "testPaths": [
+    "^frontend/(tests|e2e)/",
+    "^backend/tests/",
+    "^scripts/ai-workflow/[^/]+\\.test\\.mjs$"
+  ],
+  "routing": {
+    "tiers": {
+      "low": {
+        "model": "gpt-6-luna",
+        "effort": "low"
+      },
+      "medium": {
+        "model": "gpt-6.2-sol",
+        "effort": "medium"
+      },
+      "high": {
+        "model": "gpt-6.2-sol",
+        "effort": "high"
+      },
+      "xhigh": {
+        "model": "gpt-6.3-astra",
+        "effort": "xhigh"
+      }
+    },
+    "highRisk": [
+      "auth",
+      "^backend/(app/api|app/core|alembic)/",
+      "^frontend/src/app/api/",
+      "^scripts/ai-workflow/gate\\.mjs$",
+      "^\\.claude/settings\\.json$",
+      "^frontend/(src/lib/server/|firestore\\.rules)"
+    ],
+    "lowRisk": [
+      "\\.(css|md|svg|png|jpg|webp)$"
+    ]
+  },
+  "blankEnvFrom": ["frontend/.env.example"],
+  "checks": [
+    {
+      "name": "framework tests",
+      "when": "^scripts/ai-workflow/",
+      "run": "node --test scripts/ai-workflow/gate.test.mjs"
+    },
+    {
+      "name": "format",
+      "when": "^frontend/",
+      "cwd": "frontend",
+      "run": "npm run format:check"
+    },
+    {
+      "name": "typecheck",
+      "when": "^frontend/",
+      "cwd": "frontend",
+      "run": "npm run typecheck"
+    },
+    {
+      "name": "lint",
+      "when": "^frontend/",
+      "cwd": "frontend",
+      "run": "npm run lint"
+    },
+    {
+      "name": "unit tests",
+      "when": "^frontend/",
+      "cwd": "frontend",
+      "run": "npm test"
+    },
+    {
+      "name": "firebase emulator tests",
+      "when": "^frontend/(src/|tests/|package\\.json|firebase\\.json|firestore\\.rules)",
+      "cwd": "frontend",
+      "run": "npm run test:firebase"
+    },
+    {
+      "name": "build",
+      "when": "^frontend/",
+      "cwd": "frontend",
+      "run": "npm run build",
+      "env": {
+        "FIREBASE_SERVICE_ACCOUNT": ""
+      }
+    },
+    {
+      "name": "e2e (a11y, responsive, motion)",
+      "when": "^frontend/",
+      "cwd": "frontend",
+      "run": "npm run test:e2e",
+      "env": {
+        "FIREBASE_SERVICE_ACCOUNT": ""
+      }
+    },
+    {
+      "name": "dependency audit",
+      "when": "^frontend/package(-lock)?\\.json$",
+      "cwd": "frontend",
+      "run": "npm audit --omit=dev --audit-level=high"
+    },
+    {
+      "name": "backend lint",
+      "when": "^backend/",
+      "cwd": "backend",
+      "run": ".venv\\Scripts\\python.exe -m ruff check --no-cache app alembic tests"
+    },
+    {
+      "name": "backend format",
+      "when": "^backend/",
+      "cwd": "backend",
+      "run": ".venv\\Scripts\\python.exe -m ruff format --no-cache --check app alembic tests"
+    },
+    {
+      "name": "backend tests",
+      "when": "^backend/",
+      "cwd": "backend",
+      "run": ".venv\\Scripts\\python.exe -m pytest -q -p no:cacheprovider"
+    }
+  ]
+}
