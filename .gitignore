@@ -23,3 +23,6 @@ backend/.local-pg-password
 backend/.local-pg-phase7-*/
 backend/.local-pg-phase7-password
 *.egg-info/
+.ai-workflow/
+firebase-debug.log
+firestore-debug.log

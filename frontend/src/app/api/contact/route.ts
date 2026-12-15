@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   allowContactAttempt,
@@ -5,7 +6,9 @@ import {
   sendContactEmail,
 } from "@/lib/contact";
 import { validateContact } from "@/lib/contact-validation";
-import { getBackendUrl } from "@/lib/portfolio-api";
+import { storeContact } from "@/lib/server/contact";
+import { AppError } from "@/lib/server/errors";
+import { isFirebaseConfigured } from "@/lib/server/firebase";
 
 export const runtime = "nodejs";
 
@@ -60,12 +63,9 @@ export async function POST(request: NextRequest) {
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > 7000)
     return NextResponse.json({ error: "Nội dung quá dài." }, { status: 413 });
-  const backendUrl = getBackendUrl();
-  const config = backendUrl ? null : getContactConfig(process.env);
-  if (
-    (backendUrl && !process.env.BACKEND_CONTACT_PROXY_TOKEN) ||
-    (!backendUrl && !config)
-  )
+  const stored = isFirebaseConfigured();
+  const config = stored ? null : getContactConfig(process.env);
+  if (!stored && !config)
     return NextResponse.json(
       { error: "Liên hệ chưa được cấu hình." },
       { status: 503 },
@@ -100,45 +100,35 @@ export async function POST(request: NextRequest) {
     );
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!backendUrl && !allowContactAttempt(ip))
+  if (!stored && !allowContactAttempt(ip))
     return NextResponse.json(
       { error: "Bạn đã gửi quá nhiều lần. Vui lòng thử lại sau." },
       { status: 429 },
     );
   try {
-    if (backendUrl) {
-      const response = await fetch(new URL("/api/v1/contact", backendUrl), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key":
-            request.headers.get("Idempotency-Key") || crypto.randomUUID(),
-          "X-Contact-Proxy-Token": process.env.BACKEND_CONTACT_PROXY_TOKEN!,
-          "X-Contact-Client-IP": ip,
-        },
-        body: JSON.stringify(value),
-        signal: AbortSignal.timeout(8000),
-        cache: "no-store",
-      });
-      if (!response.ok)
-        return NextResponse.json(
-          { error: "Không thể lưu lời nhắn. Vui lòng thử lại sau." },
-          { status: response.status === 429 ? 429 : 502 },
-        );
-      const result: { stored?: boolean; notification?: string } =
-        await response.json();
-      if (!result.stored)
-        return NextResponse.json(
-          { error: "Backend chưa xác nhận lưu lời nhắn." },
-          { status: 502 },
-        );
+    if (stored) {
+      // The key is hashed before use, so any characters are safe.
+      const { notification } = await storeContact(
+        value,
+        request.headers.get("Idempotency-Key") || crypto.randomUUID(),
+        ip,
+      );
       return NextResponse.json(
-        { accepted: true, stored: true, notification: result.notification },
+        { accepted: true, stored: true, notification },
         { status: 202 },
       );
     }
     if (!config) throw new Error("missing contact configuration");
-    const result = await sendContactEmail(value, config);
+    const key = request.headers.get("Idempotency-Key") || "";
+    const result = await sendContactEmail(
+      value,
+      config,
+      fetch,
+      // Hash unsupported keys instead of dropping them, so retries still dedupe.
+      !key || /^[\x21-\x7e]{1,200}$/.test(key)
+        ? key || undefined
+        : createHash("sha256").update(key).digest("hex"),
+    );
     if (!result.accepted)
       return NextResponse.json(
         {
@@ -147,9 +137,15 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       );
     return NextResponse.json({ accepted: true }, { status: 202 });
-  } catch {
+  } catch (error) {
+    if (error instanceof AppError && error.status === 429)
+      return NextResponse.json(
+        { error: "Bạn đã gửi quá nhiều lần. Vui lòng thử lại sau." },
+        { status: 429 },
+      );
+    if (stored) console.error("contact storage failed", error);
     return NextResponse.json(
-      { error: "Không thể kết nối dịch vụ gửi thư. Vui lòng thử lại sau." },
+      { error: "Không thể gửi lời nhắn lúc này. Vui lòng thử lại sau." },
       { status: 502 },
     );
   }

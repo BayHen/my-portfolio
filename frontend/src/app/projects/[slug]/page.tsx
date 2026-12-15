@@ -1,3 +1,4 @@
+import { isFirebaseConfigured } from "@/lib/firebase-config";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import {
 } from "@/components/ui/primitives";
 import { TechnologyBadge } from "@/components/projects/portfolio-parts";
 import { projects } from "@/content/projects";
-import { getBackendUrl, loadProject } from "@/lib/portfolio-api";
+import { loadProject } from "@/lib/portfolio-api";
 import { Reveal } from "@/components/shared/reveal";
 import {
   pageMetadata,
@@ -21,7 +22,7 @@ import {
 } from "@/lib/seo";
 
 export function generateStaticParams() {
-  return getBackendUrl()
+  return isFirebaseConfigured()
     ? []
     : projects.map((project) => ({ slug: project.slug }));
 }

@@ -12,7 +12,7 @@ import {
   Notice,
 } from "@/components/admin/admin-ui";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const acceptedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function fetchMediaPage(search: string, offset: number, limit: number) {
@@ -86,7 +86,7 @@ export function MediaUploader({
   function acceptFile(candidate: File | undefined) {
     if (!candidate) return;
     if (!acceptedTypes.has(candidate.type) || candidate.size > MAX_BYTES) {
-      setError("Chọn ảnh JPEG, PNG hoặc WebP không quá 5 MB.");
+      setError("Chọn ảnh JPEG, PNG hoặc WebP không quá 4 MB.");
       return;
     }
     setFile(candidate);

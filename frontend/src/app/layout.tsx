@@ -6,6 +6,9 @@ import "@/styles/globals.css";
 import { pageMetadata, withMediaOpenGraph } from "@/lib/seo";
 import { loadSocialLinks } from "@/lib/portfolio-api";
 
+// Content edited in the Firebase console shows up within a minute.
+export const revalidate = 60;
+
 export async function generateMetadata(): Promise<Metadata> {
   return withMediaOpenGraph(
     pageMetadata(

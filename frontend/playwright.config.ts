@@ -31,9 +31,12 @@ export default defineConfig({
   webServer: {
     command: "node node_modules/next/dist/bin/next start -p 3100",
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    // The gate must test its own fresh build, never a server already on the port.
+    reuseExistingServer: !process.env.CI && !process.env.AI_WORKFLOW_ACTIVE,
     timeout: 120_000,
     env: {
+      // Browser tests use the built-in local content, never a real project.
+      FIREBASE_SERVICE_ACCOUNT: "",
       RESEND_API_KEY: "test-only-never-send",
       CONTACT_FROM_EMAIL: "sender@example.test",
       CONTACT_TO_EMAIL: "owner@example.test",

@@ -12,12 +12,14 @@ export async function sendContactEmail(
   input: ContactInput,
   config: ContactConfig,
   fetcher: typeof fetch = fetch,
+  idempotencyKey?: string,
 ): Promise<{ accepted: boolean }> {
   const response = await fetcher("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify({
       from: config.from,
