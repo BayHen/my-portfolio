@@ -41,7 +41,7 @@ export function LoginForm() {
   return (
     <form
       onSubmit={submit}
-      className="border-line bg-surface mt-8 space-y-5 rounded-[var(--radius-md)] border p-6 shadow-[var(--shadow)]"
+      className="border-line bg-surface mt-8 space-y-5 rounded-[var(--radius-lg)] border p-6 shadow-[var(--shadow)]"
     >
       <div>
         <label htmlFor="admin-email" className="mb-2 block text-sm font-medium">

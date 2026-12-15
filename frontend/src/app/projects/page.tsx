@@ -1,10 +1,8 @@
 import { isFirebaseConfigured } from "@/lib/firebase-config";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ProjectCard,
-  SectionWrapper,
-} from "@/components/projects/portfolio-parts";
+import { SectionWrapper } from "@/components/projects/portfolio-parts";
+import { ProjectExplorer } from "@/components/projects/project-explorer";
 import { Container, SectionHeading } from "@/components/ui/primitives";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { loadProjects } from "@/lib/portfolio-api";
@@ -109,30 +107,56 @@ export default async function ProjectsPage({
               </div>
             </div>
           </div>
-          <p className="text-muted mt-7 text-sm" role="status">
-            {filtered.length} mục phù hợp
-          </p>
           {filtered.length ? (
-            <div className="mt-5 grid gap-5 md:grid-cols-2">
-              {filtered.map((project) => (
-                <ProjectCard key={project.slug} project={project} />
-              ))}
-            </div>
+            <ProjectExplorer
+              projects={filtered.map(
+                ({
+                  slug,
+                  title,
+                  summary,
+                  category,
+                  status,
+                  featured,
+                  thumbnail,
+                  technologies,
+                  repositoryUrl,
+                  liveUrl,
+                  placeholder,
+                }) => ({
+                  slug,
+                  title,
+                  summary,
+                  category,
+                  status,
+                  featured,
+                  thumbnail,
+                  technologies,
+                  repositoryUrl,
+                  liveUrl,
+                  placeholder,
+                }),
+              )}
+            />
           ) : (
-            <div className="mt-5 max-w-xl">
-              <EmptyState
-                title="Không tìm thấy dự án"
-                description="Thử chọn bộ lọc khác hoặc xem tất cả dự án."
-                action={
-                  <Link
-                    href="/projects"
-                    className="text-accent font-semibold underline-offset-4 hover:underline"
-                  >
-                    Xóa bộ lọc
-                  </Link>
-                }
-              />
-            </div>
+            <>
+              <p className="text-muted mt-7 text-sm" role="status">
+                0 mục phù hợp
+              </p>
+              <div className="mt-5 max-w-xl">
+                <EmptyState
+                  title="Không tìm thấy dự án"
+                  description="Thử chọn bộ lọc khác hoặc xem tất cả dự án."
+                  action={
+                    <Link
+                      href="/projects"
+                      className="text-accent font-semibold underline-offset-4 hover:underline"
+                    >
+                      Xóa bộ lọc
+                    </Link>
+                  }
+                />
+              </div>
+            </>
           )}
         </SectionWrapper>
       </Container>

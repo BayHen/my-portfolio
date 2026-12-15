@@ -30,7 +30,7 @@ export function Header() {
           className="text-ink shrink-0 text-lg font-bold tracking-[-.06em]"
           onClick={() => setOpen(false)}
         >
-          DEVFOLIO<span className="text-accent">.</span>
+          DEVFOLIO<span className="gradient-text">.</span>
         </Link>
         <nav
           aria-label="Điều hướng chính"

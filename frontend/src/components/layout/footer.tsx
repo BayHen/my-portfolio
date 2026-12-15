@@ -15,9 +15,8 @@ export function Footer({ links = socialLinks }: { links?: SocialLink[] }) {
               DEVFOLIO<span className="text-accent">.</span>
             </Link>
             <p className="text-muted mt-4 max-w-xs text-sm leading-6">
-              Không gian giới thiệu công việc của một lập trình viên Python
-              Backend / Full-stack. Nội dung cá nhân sẽ được xác nhận trước khi
-              công bố.
+              Không gian giới thiệu công việc của một lập trình viên. Nội dung
+              cá nhân sẽ được xác nhận trước khi công bố.
             </p>
           </div>
           <nav aria-label="Điều hướng chân trang">
