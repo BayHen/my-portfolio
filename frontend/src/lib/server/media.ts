@@ -166,17 +166,23 @@ export async function updateMediaAlt(id: string, alt: string) {
 }
 
 export async function replaceMedia(id: string, file: File) {
-  const previous = await asset(id);
+  await asset(id);
   const stored = await upload(file);
+  let previousUrl: string;
   try {
-    const batch = db().batch().update(assetRef(id), stored);
-    audit(batch, "media_replaced", { type: "media", id });
-    await batch.commit();
+    // Read in the transaction, so overlapping replacements each delete their own predecessor.
+    previousUrl = await db().runTransaction(async (tx) => {
+      const item = (await tx.get(assetRef(id))).data() as AssetDoc | undefined;
+      if (!item) throw notFound("Media asset");
+      tx.update(assetRef(id), stored);
+      audit(tx, "media_replaced", { type: "media", id });
+      return item.url;
+    });
   } catch (error) {
     await removeFile(stored.url);
     throw error;
   }
-  await removeFile(previous.url);
+  await removeFile(previousUrl);
   return mediaDetail(id);
 }
 

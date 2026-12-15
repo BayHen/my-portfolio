@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   allowContactAttempt,
@@ -123,7 +124,10 @@ export async function POST(request: NextRequest) {
       value,
       config,
       fetch,
-      /^[\x21-\x7e]{1,200}$/.test(key) ? key : undefined,
+      // Hash unsupported keys instead of dropping them, so retries still dedupe.
+      !key || /^[\x21-\x7e]{1,200}$/.test(key)
+        ? key || undefined
+        : createHash("sha256").update(key).digest("hex"),
     );
     if (!result.accepted)
       return NextResponse.json(

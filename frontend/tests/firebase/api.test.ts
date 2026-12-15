@@ -13,11 +13,12 @@ vi.mock("@/lib/contact", async (importOriginal) => ({
   sendContactEmail: vi.fn(),
 }));
 
-import { del } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 import * as admin from "@/app/api/admin/[...path]/route";
 import { POST as contact } from "@/app/api/contact/route";
 import { getContactConfig, sendContactEmail } from "@/lib/contact";
-import { auth } from "@/lib/server/firebase";
+import { auth, db } from "@/lib/server/firebase";
+import { replaceMedia } from "@/lib/server/media";
 import * as site from "@/lib/portfolio-api";
 
 const ORIGIN = "http://localhost:3000";
@@ -372,6 +373,96 @@ describe("media", () => {
     await call("PUT", `media/projects/${saved.id}/gallery`, { asset_ids: [] });
     await call("DELETE", "media/assignments/hero_avatar");
     expect(await status("DELETE", `media/${asset.id}`)).toBe(204);
+  });
+
+  it("deletes the original and intermediate blobs during overlapping replacements", async () => {
+    const { data: asset } = await call(
+      "POST",
+      "media",
+      await imageForm(200, "Portrait"),
+    );
+    const fileRoute = `media/${asset.id}/file`;
+    vi.mocked(del).mockClear();
+
+    const firstUploadStarted = Promise.withResolvers<void>();
+    const releaseFirstUpload = Promise.withResolvers<void>();
+    const putBlob = vi.mocked(put);
+    const upload = putBlob.getMockImplementation()!;
+    const firstImage = await imageForm(300);
+    const secondImage = await imageForm(400);
+    putBlob.mockImplementationOnce(async (...args) => {
+      firstUploadStarted.resolve();
+      await releaseFirstUpload.promise;
+      return upload(...args);
+    });
+
+    const first = call("PUT", fileRoute, firstImage);
+    let second;
+    try {
+      await Promise.race([
+        firstUploadStarted.promise,
+        first.then(({ response }) => {
+          throw new Error(
+            `First replacement ended before uploading (${response.status}).`,
+          );
+        }),
+      ]);
+      second = await call("PUT", fileRoute, secondImage);
+    } finally {
+      releaseFirstUpload.resolve();
+      await first;
+    }
+
+    const final = await first;
+    expect(second.response.status).toBe(200);
+    expect(second.data.width).toBe(400);
+    expect(final.response.status).toBe(200);
+    expect(final.data.width).toBe(300);
+    expect(
+      (await call("GET", fileRoute)).response.headers.get("location"),
+    ).toBe(final.data.url);
+    expect(del).toHaveBeenCalledTimes(2);
+    expect(del).toHaveBeenNthCalledWith(1, asset.url);
+    expect(del).toHaveBeenNthCalledWith(2, second.data.url);
+  });
+
+  it("removes the uploaded replacement when the transaction fails", async () => {
+    const { data: asset } = await call(
+      "POST",
+      "media",
+      await imageForm(200, "Portrait"),
+    );
+    const file = (await imageForm(300)).get("file") as File;
+    const putBlob = vi.mocked(put);
+    putBlob.mockClear();
+    vi.mocked(del).mockClear();
+    const error = new Error("Replacement commit failed");
+    const transaction = vi
+      .spyOn(db(), "runTransaction")
+      .mockRejectedValueOnce(error);
+
+    try {
+      await expect(replaceMedia(asset.id, file)).rejects.toBe(error);
+    } finally {
+      transaction.mockRestore();
+    }
+
+    expect(putBlob).toHaveBeenCalledTimes(1);
+    const uploaded = await putBlob.mock.results[0].value;
+    expect(del).toHaveBeenCalledExactlyOnceWith(uploaded.url);
+    const fileRoute = `media/${asset.id}/file`;
+    expect(
+      (await call("GET", fileRoute)).response.headers.get("location"),
+    ).toBe(asset.url);
+  });
+
+  it("returns 404 before uploading a replacement for a missing asset", async () => {
+    vi.mocked(put).mockClear();
+    const missingId = "00000000-0000-0000-0000-000000000000";
+    expect(
+      await status("PUT", `media/${missingId}/file`, await imageForm()),
+    ).toBe(404);
+    expect(put).not.toHaveBeenCalled();
   });
 });
 
