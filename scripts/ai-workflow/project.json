@@ -1,6 +1,6 @@
 {
   "name": "devfolio",
-  "stack": "frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind 4, npm; server code in src/lib/server uses Firebase (Firestore, Auth) and Vercel Blob. Hosting: Vercel. backend/ (FastAPI) is retired and pending removal.",
+  "stack": "frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind 4, npm; server code in src/lib/server uses Firebase (Firestore, Auth) and Vercel Blob. Hosting: Vercel.",
   "rules": [
     "English for code; the public UI copy is Vietnamese. Reply to the owner in Vietnamese.",
     "Read frontend/AGENTS.md before writing Next.js code.",
@@ -25,7 +25,6 @@
   ],
   "testPaths": [
     "^frontend/(tests|e2e)/",
-    "^backend/tests/",
     "^scripts/ai-workflow/[^/]+\\.test\\.mjs$"
   ],
   "routing": {
@@ -49,7 +48,6 @@
     },
     "highRisk": [
       "auth",
-      "^backend/(app/api|app/core|alembic)/",
       "^frontend/src/app/api/",
       "^scripts/ai-workflow/gate\\.mjs$",
       "^\\.claude/settings\\.json$",
@@ -119,24 +117,6 @@
       "when": "^frontend/package(-lock)?\\.json$",
       "cwd": "frontend",
       "run": "npm audit --omit=dev --audit-level=high"
-    },
-    {
-      "name": "backend lint",
-      "when": "^backend/",
-      "cwd": "backend",
-      "run": ".venv\\Scripts\\python.exe -m ruff check --no-cache app alembic tests"
-    },
-    {
-      "name": "backend format",
-      "when": "^backend/",
-      "cwd": "backend",
-      "run": ".venv\\Scripts\\python.exe -m ruff format --no-cache --check app alembic tests"
-    },
-    {
-      "name": "backend tests",
-      "when": "^backend/",
-      "cwd": "backend",
-      "run": ".venv\\Scripts\\python.exe -m pytest -q -p no:cacheprovider"
     }
   ]
 }
