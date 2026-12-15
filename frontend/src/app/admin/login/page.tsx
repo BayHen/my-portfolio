@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { adminSession } from "@/lib/admin-server";
 import { LoginForm } from "@/components/admin/login-form";
 
 export const metadata: Metadata = {
@@ -6,7 +8,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  // A signed-in administrator has nothing to do here; a session outage must not hide the form.
+  if (await adminSession().catch(() => null)) redirect("/admin");
   return (
     <main
       id="main-content"
