@@ -4,16 +4,21 @@ import { SiteChrome } from "@/components/layout/site-chrome";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import "@/styles/globals.css";
 import { pageMetadata, withMediaOpenGraph } from "@/lib/seo";
-import { loadSocialLinks } from "@/lib/portfolio-api";
+import { loadProfile, loadSocialLinks } from "@/lib/portfolio-api";
 
 // Content edited in the Firebase console shows up within a minute.
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
+  // A sample or missing profile must not present an unverified job title.
+  const profile = await loadProfile().catch(() => null);
+  const role = profile && !profile.placeholder ? profile.headline : null;
   return withMediaOpenGraph(
     pageMetadata(
-      "DEVFOLIO | Python Backend / Full-stack",
-      "Portfolio DEVFOLIO: giới thiệu, dự án và thông tin liên hệ của lập trình viên Python Backend / Full-stack.",
+      role ? `DEVFOLIO | ${role}` : "DEVFOLIO | Portfolio",
+      role
+        ? `Portfolio DEVFOLIO: giới thiệu, dự án và thông tin liên hệ của ${role}.`
+        : "Portfolio DEVFOLIO: giới thiệu, dự án và thông tin liên hệ.",
       "/",
     ),
   );

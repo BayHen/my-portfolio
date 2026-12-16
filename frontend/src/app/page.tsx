@@ -12,6 +12,7 @@ import {
   SectionHeading,
 } from "@/components/ui/primitives";
 import { Reveal } from "@/components/shared/reveal";
+import { PointerGlow } from "@/components/shared/pointer-glow";
 import { PortfolioImage } from "@/components/shared/portfolio-image";
 import {
   loadMediaAssignments,
@@ -49,62 +50,75 @@ export default async function HomePage() {
   return (
     <main id="main-content">
       <Container>
-        <section className="border-line relative overflow-hidden border-b py-20 sm:py-28 lg:py-36">
-          {background && (
+        <PointerGlow>
+          <section className="border-line hero-glow relative overflow-hidden border-b py-20 sm:py-28 lg:py-36">
             <div
-              className="pointer-events-none absolute inset-0 opacity-[.08]"
+              className="hero-grid pointer-events-none absolute inset-0"
               aria-hidden="true"
-            >
-              <PortfolioImage
-                src={background.url}
-                alt=""
-                sizes="100vw"
-                fallback={null}
-              />
-            </div>
-          )}
-          <div className="relative max-w-4xl">
-            <div className="mb-7 flex items-center justify-between gap-5">
-              <Reveal hero>
-                <p className="text-accent font-mono text-xs font-semibold tracking-[.18em] uppercase">
-                  {!profile || profile.placeholder
-                    ? "Giới thiệu mẫu / Đang cập nhật"
-                    : profile.name}
-                </p>
-              </Reveal>
-              <div className="border-line bg-subtle relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border font-mono text-lg font-semibold sm:size-24">
+            />
+            {background && (
+              <div
+                className="pointer-events-none absolute inset-0 opacity-[.08]"
+                aria-hidden="true"
+              >
                 <PortfolioImage
-                  src={avatar?.url}
-                  alt={avatar?.alt || "Ảnh đại diện"}
-                  sizes="96px"
-                  fallback={<span aria-label="Chưa có ảnh đại diện">DF.</span>}
+                  src={background.url}
+                  alt=""
+                  sizes="100vw"
+                  fallback={null}
                 />
               </div>
-            </div>
-            <Reveal hero delay={0.08}>
-              <h1 className="text-[clamp(3rem,8vw,7.2rem)] leading-[1.02] font-semibold tracking-[-.075em]">
-                Xây dựng sản phẩm từ{" "}
-                <span className="text-accent">nền tảng vững.</span>
-              </h1>
-            </Reveal>
-            <Reveal hero delay={0.16}>
-              <p className="text-muted mt-8 max-w-2xl text-base leading-8 sm:text-lg">
-                {profile?.headline || "Python Backend / Full-stack Developer"}.{" "}
-                {profile?.bio || "Nội dung đang cập nhật."}
-              </p>
-            </Reveal>
-            <Reveal hero delay={0.24}>
-              <div className="mt-9 flex flex-wrap gap-3">
-                <ActionLink href="/projects">
-                  Xem dự án <ArrowDownRight size={18} aria-hidden="true" />
-                </ActionLink>
-                <ActionLink href="/contact" variant="secondary">
-                  Liên hệ <ArrowUpRight size={18} aria-hidden="true" />
-                </ActionLink>
+            )}
+            <div className="relative max-w-4xl">
+              <div className="mb-7 flex items-center justify-between gap-5">
+                <Reveal hero className="min-w-0">
+                  <p className="text-accent font-mono text-xs font-semibold tracking-[.18em] break-words uppercase">
+                    {!profile || profile.placeholder
+                      ? "Giới thiệu mẫu / Đang cập nhật"
+                      : profile.name}
+                  </p>
+                </Reveal>
+                <div className="border-accent bg-subtle relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 font-mono text-lg font-semibold sm:size-24">
+                  <PortfolioImage
+                    src={avatar?.url}
+                    alt={avatar?.alt || "Ảnh đại diện"}
+                    sizes="96px"
+                    fallback={
+                      <span aria-label="Chưa có ảnh đại diện">DF.</span>
+                    }
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="ring-accent/20 pointer-events-none absolute inset-0 rounded-full ring-8 ring-inset"
+                  />
+                </div>
               </div>
-            </Reveal>
-          </div>
-        </section>
+              <Reveal hero delay={0.08}>
+                <h1 className="text-[clamp(3rem,8vw,7.2rem)] leading-[1.02] font-semibold tracking-[-.075em] break-words">
+                  Xây dựng sản phẩm từ{" "}
+                  <span className="gradient-text">nền tảng vững.</span>
+                </h1>
+              </Reveal>
+              <Reveal hero delay={0.16}>
+                <p className="text-muted mt-8 max-w-2xl text-base leading-8 break-words sm:text-lg">
+                  {!profile || profile.placeholder
+                    ? "Nội dung đang cập nhật."
+                    : `${profile.headline}. ${profile.bio}`}
+                </p>
+              </Reveal>
+              <Reveal hero delay={0.24}>
+                <div className="mt-9 flex flex-wrap gap-3">
+                  <ActionLink href="/projects">
+                    Xem dự án <ArrowDownRight size={18} aria-hidden="true" />
+                  </ActionLink>
+                  <ActionLink href="/contact" variant="secondary">
+                    Liên hệ <ArrowUpRight size={18} aria-hidden="true" />
+                  </ActionLink>
+                </div>
+              </Reveal>
+            </div>
+          </section>
+        </PointerGlow>
         <SectionWrapper>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
             <SectionHeading

@@ -7,13 +7,15 @@
   --canvas: #f8f7f4;
   --surface: #ffffff;
   --text: #171717;
-  --muted: #666666;
-  --accent: #4169e1;
+  --muted: #595959;
+  --accent: #4338ca;
+  --accent-2: #7c3aed;
   --accent-contrast: #ffffff;
   --border: #d8d7d2;
   --subtle: #f0efeb;
-  --focus: #3153bd;
-  --shadow: 0 12px 36px rgb(23 23 23 / 0.06);
+  --focus: #4338ca;
+  --shadow: 0 12px 36px rgb(67 56 202 / 0.08);
+  --glow: rgb(99 102 241 / 0.1);
   --font-sans: "Inter Variable", Arial, sans-serif;
   --font-mono: "JetBrains Mono Variable", monospace;
   --space-1: 0.25rem;
@@ -35,12 +37,14 @@
   --surface: #1b1e22;
   --text: #f4f3ef;
   --muted: #b1b4b8;
-  --accent: #91a8ff;
+  --accent: #a5b4fc;
+  --accent-2: #c4b5fd;
   --accent-contrast: #111827;
   --border: #3d4249;
   --subtle: #25292e;
-  --focus: #b5c4ff;
-  --shadow: 0 12px 36px rgb(0 0 0 / 0.18);
+  --focus: #c7d2fe;
+  --shadow: 0 12px 36px rgb(0 0 0 / 0.28);
+  --glow: rgb(129 140 248 / 0.16);
 }
 @theme inline {
   --color-canvas: var(--canvas);
@@ -96,6 +100,64 @@ button {
 }
 .skip-link:focus {
   top: 1rem;
+}
+/* Decorative glow + grid behind heroes; never carries content. */
+.hero-glow {
+  background:
+    radial-gradient(60rem 28rem at 15% -10%, var(--glow), transparent 70%),
+    radial-gradient(
+      40rem 24rem at 95% 10%,
+      rgb(124 58 237 / 0.12),
+      transparent 70%
+    );
+}
+.hero-grid {
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+  mask-image: radial-gradient(ellipse at 30% 0%, #000 0%, transparent 70%);
+  opacity: 0.35;
+}
+.gradient-text {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pointer-glow {
+  position: relative;
+}
+.pointer-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    22rem circle at var(--mx, 50%) var(--my, 50%),
+    var(--glow),
+    transparent 60%
+  );
+}
+.pointer-glow[data-glow]::before {
+  opacity: 1;
+}
+.pointer-tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition: transform 0.15s ease-out;
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .pointer-glow::before {
+    display: none;
+  }
+  .pointer-tilt {
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal {

@@ -2,8 +2,8 @@ import Link from "next/link";
 import type {
   AnchorHTMLAttributes,
   ButtonHTMLAttributes,
+  ComponentProps,
   HTMLAttributes,
-  InputHTMLAttributes,
   ReactNode,
   TextareaHTMLAttributes,
 } from "react";
@@ -12,7 +12,8 @@ type Variant = "primary" | "secondary" | "quiet";
 const buttonBase =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] px-5 text-sm font-semibold transition-[background-color,transform,opacity] duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50";
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-[var(--accent-contrast)] hover:opacity-85",
+  primary:
+    "border border-transparent bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)] text-[var(--accent-contrast)] shadow-[var(--shadow)] hover:opacity-90 hover:shadow-lg",
   secondary: "border border-line bg-surface text-ink hover:bg-subtle",
   quiet: "text-ink hover:bg-subtle",
 };
@@ -58,7 +59,7 @@ export function Card({
 }: HTMLAttributes<HTMLElement>) {
   return (
     <article
-      className={`border-line bg-surface rounded-[var(--radius-md)] border p-6 shadow-[var(--shadow)] sm:p-8 ${className}`}
+      className={`border-line bg-surface rounded-[var(--radius-lg)] border p-6 shadow-[var(--shadow)] sm:p-8 ${className}`}
       {...props}
     />
   );
@@ -106,15 +107,14 @@ export function SectionHeading({
 }
 const fieldClass =
   "w-full rounded-[var(--radius-sm)] border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-[var(--focus)]/30";
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input className={`${fieldClass} ${props.className ?? ""}`} {...props} />
-  );
+export function Input({ className = "", ...props }: ComponentProps<"input">) {
+  return <input className={`${fieldClass} ${className}`} {...props} />;
 }
-export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea className={`${fieldClass} ${props.className ?? ""}`} {...props} />
-  );
+export function Textarea({
+  className = "",
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={`${fieldClass} ${className}`} {...props} />;
 }
 export function ExternalLink({
   children,
